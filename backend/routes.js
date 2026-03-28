@@ -1,13 +1,17 @@
 import { Router } from "express";
-import { pool } from "./db.js";
-import crypto from "crypto";
+import { supabase } from "./db.js";
 
 const router = Router();
 
 // Listar todas as tarefas
 router.get("/tasks", async (req, res) => {
-  const [rows] = await pool.query("SELECT * FROM tasks");
-  res.json(rows);
+  const { data, error } = await supabase
+    .from("tasks")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
 });
 
 // Criar nova tarefa
@@ -15,10 +19,14 @@ router.post("/tasks", async (req, res) => {
   const { title } = req.body;
   if (!title) return res.status(400).json({ error: "Título obrigatório" });
 
-  const id = crypto.randomUUID();
-  await pool.query("INSERT INTO tasks (id, title) VALUES (?, ?)", [id, title]);
+  const { data, error } = await supabase
+    .from("tasks")
+    .insert([{ title }])
+    .select("id, title")
+    .single();
 
-  res.status(201).json({ id, title });
+  if (error) return res.status(500).json({ error: error.message });
+  res.status(201).json(data);
 });
 
 // Atualizar tarefa
@@ -26,23 +34,34 @@ router.put("/tasks/:id", async (req, res) => {
   const { id } = req.params;
   const { title } = req.body;
 
-  const [result] = await pool.query("UPDATE tasks SET title = ? WHERE id = ?", [
-    title,
-    id,
-  ]);
-  if (result.affectedRows === 0)
-    return res.status(404).json({ error: "Não encontrado" });
+  if (!title) return res.status(400).json({ error: "Título obrigatório" });
 
-  res.json({ id, title });
+  const { data, error } = await supabase
+    .from("tasks")
+    .update({ title })
+    .eq("id", id)
+    .select("id, title")
+    .maybeSingle();
+
+  if (error) return res.status(500).json({ error: error.message });
+  if (!data) return res.status(404).json({ error: "Não encontrado" });
+
+  res.json(data);
 });
 
 // Deletar tarefa
 router.delete("/tasks/:id", async (req, res) => {
   const { id } = req.params;
 
-  const [result] = await pool.query("DELETE FROM tasks WHERE id = ?", [id]);
-  if (result.affectedRows === 0)
-    return res.status(404).json({ error: "Não encontrado" });
+  const { data, error } = await supabase
+    .from("tasks")
+    .delete()
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return res.status(500).json({ error: error.message });
+  if (!data) return res.status(404).json({ error: "Não encontrado" });
 
   res.status(204).end();
 });

@@ -1,81 +1,90 @@
-# Todo List - React + Node.js + MySQL
+# Todo List - React + Node.js + Supabase
 
-Projeto Todo List completo, com **frontend em React + Vite** e **backend em Node.js + Express + MySQL**, incluindo CRUD completo.
-
----
+Projeto Todo List com frontend em React + Vite e backend em Express + Supabase (PostgreSQL), preparado para deploy na Vercel.
 
 ## Pré-requisitos
 
-- Node.js >= 18
+- Node.js 18+
 - npm
-- MySQL >= 8.0
-- Navegador moderno
+- Conta no Supabase
 
----
+## Banco de dados
 
-## Configuração do banco de dados
-
-1. Abra o MySQL e execute:
+No SQL Editor do Supabase, execute:
 
 ```sql
-CREATE DATABASE todo_app;
-USE todo_app;
+create extension if not exists pgcrypto;
 
-CREATE TABLE tasks (
-  id CHAR(36) PRIMARY KEY,
-  title VARCHAR(255) NOT NULL
+create table if not exists tasks (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  created_at timestamptz not null default now()
 );
 ```
 
-No arquivo backend/db.js, configure seu usuário e senha:
+## Instalação local
 
-```
-export const pool = mysql.createPool({
-  host: 'localhost',
-  user: 'root',        // seu usuário MySQL
-  password: 'SUA_SENHA_AQUI', // sua senha MySQL
-  database: 'todo_app',
-  waitForConnections: true,
-  connectionLimit: 10
-})
-```
-
-## Instalação
-
-Clone o projeto:
-```
-git clone <URL_DO_REPOSITORIO>
-cd todolist
-```
-Instale dependências do backend:
-```
-cd backend
+```bash
 npm install
+npm install --prefix backend
+npm install --prefix frontend
 ```
 
-Instale dependências do frontend:
-```
-cd ../frontend
-npm install
-```
+## Variáveis de ambiente
 
-Instale concurrently no diretório raiz (para rodar frontend e backend juntos):
-```
-cd ..
-npm install -D concurrently
-```
+O backend lê as seguintes variáveis:
 
-## Rodando o projeto
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY` (recomendado para backend server-side)
+- `SUPABASE_ANON_KEY` (opcional, usado como fallback)
 
-No diretório raiz (todolist/), rode:
-```
+Para rodar local:
+
+1. Copie `backend/.env.example` para `backend/.env`.
+2. Preencha `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`.
+
+Para rodar na Vercel, configure as mesmas variáveis no painel do projeto.
+
+## Rodando localmente
+
+Na raiz do projeto:
+
+```bash
 npm run dev
 ```
 
-Isso vai iniciar:
-```
-Backend: http://localhost:3333
+Isso sobe:
 
-Frontend: http://localhost:5173
+- Frontend em `http://localhost:5173`
+- Backend em `http://localhost:3333/api`
+
+Observação: no desenvolvimento, o Vite faz proxy de `/api` para `http://localhost:3333`.
+
+## Teste rápido local
+
+Com o projeto rodando (`npm run dev`):
+
+```powershell
+Invoke-RestMethod -Method Get -Uri "http://localhost:3333/api/health"
+Invoke-RestMethod -Method Post -Uri "http://localhost:3333/api/tasks" -ContentType "application/json" -Body '{"title":"Teste local"}'
+Invoke-RestMethod -Method Get -Uri "http://localhost:3333/api/tasks"
 ```
-Abra http://localhost:5173 no navegador e veja o Todo List funcionando.
+
+## Deploy na Vercel
+
+Este projeto já está configurado com `vercel.json` para:
+
+- Servir o frontend (Vite build estático)
+- Expor a API Express em `/api/*` como função serverless
+
+Passos:
+
+1. Faça push do repositório para GitHub/GitLab/Bitbucket.
+2. Importe o projeto na Vercel.
+3. Em `Project Settings > Environment Variables`, configure:
+  - `SUPABASE_URL`
+  - `SUPABASE_SERVICE_ROLE_KEY`
+  - (opcional) `SUPABASE_ANON_KEY`
+4. Faça o deploy.
+
+Depois de publicar, o frontend usa automaticamente a mesma origem e chama a API em `/api/tasks`.
