@@ -1,5 +1,6 @@
 {
     "version": 2,
+    "buildCommand": "npm run build --prefix frontend",
     "builds": [
         {
             "src": "api/index.js",
@@ -19,7 +20,8 @@
             "dest": "/api/index.js"
         },
         {
-            "handle": "filesystem"
+            "src": "/assets/.*",
+            "dest": "/assets/$0"
         },
         {
             "src": "/(.*)",
