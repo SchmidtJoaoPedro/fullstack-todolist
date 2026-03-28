@@ -1,6 +1,5 @@
 {
     "version": 2,
-    "buildCommand": "npm run build --prefix frontend && npm install --save-prod dotenv --prefix backend",
     "builds": [
         {
             "src": "api/index.js",
